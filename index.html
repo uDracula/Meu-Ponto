@@ -339,7 +339,7 @@ body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:var(--bg);
         </div>
       </div>
       <div class="tog-row">
-        <span class="tog-lbl">📅 É sábado?</span>
+        <span class="tog-lbl">📅 Meio período (4h)?</span>
         <button class="tog" id="t-sat" onclick="toggleSat()"></button>
       </div>
     </div>
@@ -474,7 +474,7 @@ body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:var(--bg);
       <div class="time-row" style="margin-bottom:0">
         <label class="time-label">Se eu sair às</label>
         <div class="time-inputs">
-          <input type="time" class="finput sc-input" id="c-exit" oninput="calcScenario()" style="font-size:20px" value="18:08">
+          <input type="time" class="finput sc-input" id="c-exit" oninput="calcScenario()" style="font-size:20px" value="18:24">
         </div>
       </div>
       <div class="sc-result" id="c-scenario-res" style="display:none"></div>
@@ -538,14 +538,14 @@ body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:var(--bg);
       <div class="set-row"><span class="set-lbl">INSS (8,15%)</span><span class="set-val">R$ 234,56</span></div>
       <div class="set-row"><span class="set-lbl">IRRF</span><span class="set-val" style="color:var(--green)">R$ 0 (isento)</span></div>
       <div class="set-row"><span class="set-lbl">Líquido Base</span><span class="set-val">R$ 2.499,46</span></div>
-      <div class="set-row"><span class="set-lbl">Hora Extra (bruto)</span><span class="set-val">R$ 18,55/h</span></div>
-      <div class="set-row"><span class="set-lbl">Hora Extra (líquido)</span><span class="set-val">R$ 17,04/h</span></div>
+      <div class="set-row"><span class="set-lbl">Hora Extra (bruto)</span><span class="set-val">R$ 19,44/h</span></div>
+      <div class="set-row"><span class="set-lbl">Hora Extra (líquido)</span><span class="set-val">R$ 17,85/h</span></div>
     </div>
 
     <div class="card">
       <div class="clabel">Escala de Trabalho</div>
-      <div class="set-row"><span class="set-lbl">Seg-Sex</span><span class="set-val">08:00 → 18:00</span></div>
-      <div class="set-row"><span class="set-lbl">Sábado</span><span class="set-val">08:00 → 12:00</span></div>
+      <div class="set-row"><span class="set-lbl">Jornada (5x2)</span><span class="set-val">08:00 → 18:24</span></div>
+      <div class="set-row"><span class="set-lbl">Folgas</span><span class="set-val">2 por semana</span></div>
       <div class="set-row"><span class="set-lbl">Almoço padrão</span><span class="set-val">2 horas</span></div>
     </div>
 
@@ -557,14 +557,15 @@ body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:var(--bg);
 // ═══ CONSTANTS (holerite correto — Jupiter TI) ═══
 var SALARY_BASE      = 2093.26;
 var PERICULOSIDADE_V = 627.98;
-var MONTHLY_HOURS    = 220;
+var MONTHLY_HOURS    = 210;   // 42h semanais (EC 141/2026, Decreto 13.173/2026)
 var INSS_RATE        = 0.0815;
-var HE_GROSS = (SALARY_BASE + PERICULOSIDADE_V) / MONTHLY_HOURS * 1.5; // R$18,55/h bruto
-var HE_NET   = HE_GROSS * (1 - INSS_RATE);                              // ~R$17,04/h líquido
+var HE_GROSS = (SALARY_BASE + PERICULOSIDADE_V) / MONTHLY_HOURS * 1.5; // R$19,44/h bruto
+var HE_NET   = HE_GROSS * (1 - INSS_RATE);                              // ~R$17,85/h líquido
 var NET_BASE = (SALARY_BASE + PERICULOSIDADE_V) * (1 - INSS_RATE);      // ~R$2.499,46
 var STD_START = 480;   // 08:00
-var STD_END   = 1080;  // 18:00
+var STD_END   = 1104;  // 18:24
 var STD_LUNCH = 120;   // 2h
+var STD_DUR   = STD_END - STD_START - STD_LUNCH; // 8h24 de trabalho por dia
 var SAT_DUR   = 240;   // 4h
 
 // ═══ STATE ═══
@@ -612,9 +613,9 @@ function mname(){return new Date().toLocaleDateString('pt-BR',{month:'long',year
 function nowTime(){var n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes());}
 function isTodaySat(){return new Date().getDay()===6;}
 function daysLeft(){
-  var n=new Date(),y=n.getFullYear(),mo=n.getMonth(),last=new Date(y,mo+1,0).getDate(),c=0;
-  for(var d=n.getDate();d<=last;d++)if(new Date(y,mo,d).getDay()!==0)c++;
-  return c;
+  // Escala 5x2 com folgas variáveis: estima 5 dias de trabalho a cada 7
+  var n=new Date(),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  return Math.ceil((last-n.getDate()+1)*5/7);
 }
 
 // ═══ NAVIGATION ═══
@@ -722,7 +723,7 @@ function renderDash(){
         var tgtExit;
         if(linM){
           var morningM=t2m(wip.lout)-entryM;
-          tgtExit=linM+(480-morningM)+dailyTgt;
+          tgtExit=linM+(STD_DUR-morningM)+dailyTgt;
         } else {
           var earlyM=Math.max(0,STD_START-entryM);
           tgtExit=STD_END+Math.max(0,dailyTgt-earlyM);
@@ -763,7 +764,7 @@ function initRegister(){
   document.getElementById('r-atraso').style.display='none';
   document.getElementById('r-lunch-box').style.display='none';
   document.getElementById('r-breakdown').innerHTML='';
-  isSat=isTodaySat();
+  isSat=false;
   document.getElementById('t-sat').classList.toggle('on',isSat);
 
   // Pre-fill from WIP
@@ -933,7 +934,7 @@ function recalc(){
       rows+=row('Tarde trabalhada','<span class="lv">'+mDisp(afternoonM)+'</span>');
       var totalM=morningM+afternoonM;
       rows+=row('Total trabalhado','<span class="lv">'+mDisp(totalM)+'</span>');
-      var extra2=totalM-480;
+      var extra2=totalM-STD_DUR;
       rows+=row('<b>Extra hoje</b>','<span class="lv lv-main '+(extra2>=0?'pos':'neg')+'">'+(extra2>=0?'+':'')+mDisp(extra2)+'</span>');
       document.getElementById('r-breakdown').innerHTML=rows;
       document.getElementById('r-live').style.display='block';
@@ -943,7 +944,7 @@ function recalc(){
     } else {
       // ── CORREÇÃO: usa morningM diretamente, sem descontar créditos duplicados ──
       var _dt2=getDailyTgt();
-      var needAfternoon=(480-morningM)+_dt2;
+      var needAfternoon=(STD_DUR-morningM)+_dt2;
       var tgtExit=linM+needAfternoon;
       document.getElementById('r-breakdown').innerHTML=rows;
       document.getElementById('r-live').style.display='block';
@@ -1021,9 +1022,9 @@ function saveDay(){
   if(isSat){
     extra=exitM-entryM-SAT_DUR;
   } else if(lout&&lin){
-    extra=(t2m(lout)-entryM)+(exitM-t2m(lin))-480;
+    extra=(t2m(lout)-entryM)+(exitM-t2m(lin))-STD_DUR;
   } else {
-    extra=exitM-entryM-480;
+    extra=exitM-entryM-STD_DUR;
   }
 
   var saveDate=editingDate||todayStr();
@@ -1113,9 +1114,9 @@ function calcScenario(){
   var entryM=t2m(entry),exitM=t2m(exit);
   var extra=0;
   if(slout&&slin){
-    extra=(t2m(slout)-entryM)+(exitM-t2m(slin))-480;
+    extra=(t2m(slout)-entryM)+(exitM-t2m(slin))-STD_DUR;
   } else {
-    extra=exitM-entryM-480;
+    extra=exitM-entryM-STD_DUR;
   }
   var earn=(extra/60)*HE_NET;
   el.style.display='block';
@@ -1217,8 +1218,7 @@ function renderCalendar(){
 
   // Day name headers
   for(var i=0;i<7;i++){
-    var isSunH=i===0;
-    g+='<div style="text-align:center;font-size:10px;font-weight:800;letter-spacing:.3px;color:'+(isSunH?'#BDBDBD':'var(--red)')+';padding:2px 0">'+dayNames[i]+'</div>';
+    g+='<div style="text-align:center;font-size:10px;font-weight:800;letter-spacing:.3px;color:var(--red);padding:2px 0">'+dayNames[i]+'</div>';
   }
 
   // Empty cells before first day
@@ -1227,17 +1227,13 @@ function renderCalendar(){
   // Day cells
   for(var day=1;day<=lastDay;day++){
     var ds=calYear+'-'+pad(calMonth+1)+'-'+pad(day);
-    var dow=new Date(calYear,calMonth,day).getDay();
-    var isSunDay=dow===0;
     var isToday=ds===today;
     var isFuture=ds>today;
     var entry=null;
     for(var ei=0;ei<entries.length;ei++){if(entries[ei].date===ds){entry=entries[ei];break;}}
 
     var bg,numColor,extraHtml='',opacity='1';
-    if(isSunDay){
-      bg='#F5F5F5'; numColor='#BDBDBD';
-    } else if(entry){
+    if(entry){
       bg=entry.extra>=0?'#E8F5E9':'#FFEBEE';
       numColor=entry.extra>=0?'var(--green2)':'var(--red2)';
       var sign=entry.extra>=0?'+':'';
@@ -1249,13 +1245,13 @@ function renderCalendar(){
     }
 
     var border=isToday?'2px solid var(--red)':'1px solid var(--border)';
-    var click=(!isSunDay)?"openCalDay('"+ds+"')":'';
-    var cur=(!isSunDay)?'cursor:pointer':'';
+    var click="openCalDay('"+ds+"')";
+    var cur='cursor:pointer';
 
     g+='<div onclick="'+click+'" style="background:'+bg+';border:'+border+';border-radius:10px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;'+cur+';-webkit-tap-highlight-color:rgba(0,0,0,.08);padding:4px 2px">';
     g+='<div style="font-size:'+(isToday?'16':'14')+'px;font-weight:'+(isToday?'900':'700')+';color:'+(isToday?'var(--red)':numColor)+'">'+day+'</div>';
     if(extraHtml)g+=extraHtml;
-    else if(!isSunDay&&!isFuture)g+='<div style="width:4px;height:4px;border-radius:50%;background:#E0E0E0;margin-top:3px"></div>';
+    else if(!isFuture)g+='<div style="width:4px;height:4px;border-radius:50%;background:#E0E0E0;margin-top:3px"></div>';
     g+='</div>';
   }
   g+='</div>';
@@ -1301,7 +1297,7 @@ function initRegisterForDate(ds){
   document.getElementById('r-atraso').style.display='none';
   document.getElementById('r-lunch-box').style.display='none';
   document.getElementById('r-breakdown').innerHTML='';
-  isSat=new Date(ds+'T12:00').getDay()===6;
+  isSat=false;
   document.getElementById('t-sat').classList.toggle('on',isSat);
   ['i-entry','i-lout','i-lin','i-exit'].forEach(function(id){
     var el=document.getElementById(id);
